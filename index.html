@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Game</title>
+
+<style>
+body {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: Arial;
+  color: white;
+  overflow: hidden;
+  background: linear-gradient(-45deg, #ff00cc, #3333ff, #00ffcc, #ffcc00);
+  background-size: 400% 400%;
+  animation: bgMove 10s ease infinite;
+}
+
+@keyframes bgMove {
+  0% {background-position: 0% 50%;}
+  50% {background-position: 100% 50%;}
+  100% {background-position: 0% 50%;}
+}
+
+.box {
+  background: rgba(0,0,0,0.4);
+  padding: 20px;
+  width: 90%;
+  max-width: 400px;
+  border-radius: 20px;
+  text-align: center;
+  box-shadow: 0 0 20px #00ffcc;
+}
+
+input {
+  width: 90%;
+  padding: 10px;
+  border-radius: 10px;
+  border: none;
+  text-align: center;
+  font-size: 16px;
+}
+
+button {
+  padding: 14px;
+  width: 100%;
+  margin: 6px 0;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 16px;
+  background: #111;
+  color: white;
+  box-shadow: 0 0 10px #00ffcc;
+}
+</style>
+</head>
+
+<body>
+
+<!-- 🔊 الأصوات -->
+<audio id="correctSound" src="https://www.soundjay.com/buttons/sounds/button-3.mp3"></audio>
+<audio id="wrongSound" src="https://www.soundjay.com/buttons/sounds/button-10.mp3"></audio>
+
+<div class="box" id="startBox">
+  <h2>🔥 Quiz Game</h2>
+  <input id="name" placeholder="اكتب اسمك">
+  <br><br>
+  <button onclick="start()">ابدأ</button>
+</div>
+
+<div class="box" id="quizBox" style="display:none;">
+  <h3 id="q"></h3>
+  <div id="answers"></div>
+</div>
+
+<div class="box" id="endBox" style="display:none;">
+  <h2 id="result"></h2>
+</div>
+
+<script>
+let name = "";
+let i = 0;
+let score = 0;
+let attemptNumber = 0;
+let maxAttempts = 3;
+
+// ✅ الإجابات الصح متظبطة
+const q = [
+  {q:"ما هي الخمسين المقدسة؟", a:["فترة صيام","فترة فرح بعد القيامة","عيد الميلاد","أسبوع الآلام"], c:1},
+  {q:"متى تبدأ الخمسين المقدسة؟", a:["قبل الصوم الكبير","بعد القيامة مباشرة","بعد الميلاد","قبل عيد القيامة"], c:1},
+  {q:"كم عدد أيام الخمسين المقدسة؟", a:["30يوم","40يوم","50يوم","60يوم"], c:2},
+  {q:"ما الحدث في نهاية الخمسين المقدسة؟", a:["الصلب","الميلاد","عيد العنصرة","الصوم"], c:2},
+  {q:"ماذا حدث في يوم العنصرة؟", a:["صعد المسيح للسماء","حلّ الروح القدس على التلاميذ","وُلد المسيح","صُلب المسيح"], c:1},
+  {q:"من هو الروح القدس؟", a:["نبي","ملاك","أقنوم من الثالوث","إنسان عادي"], c:2},
+  {q:"أين كان التلاميذ عند حلول الروح القدس؟", a:["في الهيكل","في العلية","في الصحراء","في البحر"], c:1},
+  {q:"ما العلامة التي ظهرت عند حلول الروح القدس؟", a:["مطر","نار ورياح","ظلام","زلزال فقط"], c:1},
+  {q:"لماذا تُعتبر الخمسين المقدسة فترة فرح؟", a:["لأنها فترة صيام","بسبب القيامة وحلول الروح القدس","بسبب الحزن","بسبب الحرب"], c:1},
+  {q:"ماذا تعلّمنا الخمسين المقدسة؟", a:["الخوف","الكسل","عمل الروح القدس في حياتنا","الغضب"], c:2}
+];
+
+function start(){
+  name = document.getElementById("name").value;
+  if(!name) return alert("اكتب اسمك");
+
+  if(attemptNumber === 0){
+    attemptNumber = 1;
+  }
+
+  document.getElementById("startBox").style.display="none";
+  document.getElementById("quizBox").style.display="block";
+  show();
+}
+
+function show(){
+  let x = q[i];
+  document.getElementById("q").innerText = x.q;
+
+  let html = "";
+  x.a.forEach((a, idx)=>{
+    html += `<button onclick="check(${idx})">${a}</button>`;
+  });
+
+  document.getElementById("answers").innerHTML = html;
+}
+
+function check(ans){
+  const buttons = document.querySelectorAll("#answers button");
+
+  buttons.forEach((btn, idx)=>{
+    btn.disabled = true;
+
+    if(idx === q[i].c){
+      btn.style.background = "green";
+    }
+
+    if(idx === ans && ans !== q[i].c){
+      btn.style.background = "red";
+    }
+  });
+
+  if(ans === q[i].c){
+    score++;
+    document.getElementById("correctSound").play();
+  } else {
+    document.getElementById("wrongSound").play();
+  }
+
+  setTimeout(()=>{
+    i++;
+
+    if(i < q.length){
+      show();
+    } else {
+      end();
+    }
+  }, 1000);
+}
+
+function end(){
+  document.getElementById("quizBox").style.display="none";
+  document.getElementById("endBox").style.display="block";
+
+  let half = q.length / 2;
+
+  let msg = score < half
+    ? "😢 حاول تاني يا " + name
+    : "🔥 برافو يا " + name + " انت جامد!";
+
+  document.getElementById("result").innerHTML =
+    msg +
+    "<br><br>نتيجتك: " + score + " / 10" +
+    "<br><br><button onclick='retry()'>🔄 إعادة المحاولة</button>";
+
+  fetch("https://script.google.com/macros/s/AKfycbyNeCD7RwsH8501wjfuK1ecDk8SsotEsW5zdupeVUWUB2Mtxpas2ZhKTTDNjb6PHOkr/exec", {
+    method: "POST",
+    body: JSON.stringify({
+      name: name,
+      score: score,
+      attempt: attemptNumber
+    })
+  });
+}
+
+function retry(){
+  if(attemptNumber >= maxAttempts){
+    alert("🚫 لا يمكنك إعادة المحاولة مرة أخرى");
+    return;
+  }
+
+  attemptNumber++;
+
+  i = 0;
+  score = 0;
+
+  document.getElementById("endBox").style.display="none";
+  document.getElementById("startBox").style.display="block";
+  document.getElementById("name").value = "";
+}
+</script>
+
+</body>
+</html>
